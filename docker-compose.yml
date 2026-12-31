@@ -1,0 +1,43 @@
+services:
+  backend:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      AWS_REGION: ap-south-1
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      DATABASE_URL: postgresql://cloudsentinel:cloudsentinel@db:5432/cloudsentinel
+    # AWS credentials: mount your local config read-only (never commit keys)
+    depends_on: [db, localstack]
+  frontend:
+    build: ./frontend
+    ports: ["5173:5173"]
+    environment:
+      VITE_API_URL: http://localhost:8000
+    depends_on: [backend]
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cloudsentinel
+      POSTGRES_PASSWORD: cloudsentinel
+      POSTGRES_DB: cloudsentinel
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes: ["grafana-data:/var/lib/grafana"]
+  # Free local AWS emulation - no AWS account or card required.
+  localstack:
+    image: localstack/localstack:4.14.0
+    ports: ["4566:4566"]
+    environment:
+      SERVICES: s3,iam,ec2,sts,cloudtrail
+      DEBUG: "0"
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+volumes:
+  pgdata:
+  grafana-data:
